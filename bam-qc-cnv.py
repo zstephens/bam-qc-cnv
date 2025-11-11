@@ -36,7 +36,7 @@ def main(raw_args=None):
     parser.add_argument('-mv', type=int, required=False, help="minimum CpG sites per window for 5mc plotting",  metavar='20',        default=20)
     parser.add_argument('-q',  type=int, required=False, help="minimum MAPQ for including read in coverage",    metavar='0',         default=0)
     parser.add_argument('-b',  type=str, required=False, help="bed file of targeted regions",                   metavar='',          default='')
-    parser.add_argument('-r',  type=str, required=False, help="refname: t2t / hg38 / hg19",                     metavar='hg38',      default='hg38')
+    parser.add_argument('-r',  type=str, required=False, help="refname: t2t / hg38 / hg19 / mm10",              metavar='hg38',      default='hg38')
     parser.add_argument('-rt', type=str, required=False, help="read type: hifi / clr / ont",                    metavar='hifi',      default='hifi')
     parser.add_argument('--report-cnvs', required=False, help="report CNVs",                                    metavar='model',     default='')
     parser.add_argument('--renormalize', required=False, help="renormalize coverage using this region",         metavar=('chr','start','end','copynum'), type=str, nargs=4)
