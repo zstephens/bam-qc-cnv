@@ -185,7 +185,8 @@ def main(raw_args=None):
 
         # save output
         sorted_chr = [n[1] for n in sorted([(LEXICO_2_IND[k],k) for k in covdat_by_ref.keys()])]
-        np.savez_compressed(OUT_NPZ, ref_vers=REF_VERS, window_size=WINDOW_SIZE, sorted_chr=sorted_chr, **covdat_by_ref)
+        bed_array_str = np.array([[str(x) for x in row] for row in all_bed_result], dtype=str)
+        np.savez_compressed(OUT_NPZ, ref_vers=REF_VERS, window_size=WINDOW_SIZE, sorted_chr=sorted_chr, bed_result=bed_array_str, **covdat_by_ref)
 
     elif IN_BAM[-4:].lower() == '.npz':
 
@@ -199,7 +200,11 @@ def main(raw_args=None):
         print(f' - ignoring -w and instead using: {WINDOW_SIZE}')
         CONTIG_SIZES = REFFILE_NAMES[REF_VERS]
         if BED_FILE:
-            print('Warning: a bed file was specified but will be ignored because input is .npz')
+            print('Warning: bed file input (-b) will be ignored because input is npz')
+        bed_array_str = in_npz['bed_result']
+        all_bed_result = [tuple(t(v) for t,v in zip([str, int, int, str, float, float, float], row)) for row in bed_array_str]
+        if all_bed_result:
+            print('Warning: using bed regions from the run that produced the input npz file')
     #
     else:
         print('Error: -i must be .bam or .npz')
@@ -346,7 +351,7 @@ def main(raw_args=None):
     #
     # determine average coverage across whole genome
     # -- in normal samples this will correspond to 2 copies, but in tumors it might be 3+
-    # -- use specified reason for renormalizing coverage, if provided
+    # -- use specified region for renormalizing coverage, if provided
     #
     all_win = []
     masked_covdat_by_ref = {}
@@ -819,16 +824,11 @@ def main(raw_args=None):
     #        for tdat in training_data_out:
     #            f.write('\t'.join([str(n) for n in tdat]) + '\n')
 
-    print(f'average coverage: {all_avg_cov[0]:0.3f}')
-    if len(all_bed_result):
-        print('region coverage:')
-        for n in all_bed_result:
-            print(f' - {n[0][2]}: {n[1]:0.3f}')
     with open(f'{OUT_DIR}region_coverage.tsv','w') as f:
-        f.write('region\tmean_cov\tmedian_cov\tstd\n')
-        f.write(f'whole_genome\t{all_avg_cov[0]:0.3f}\t{all_avg_cov[1]:0.3f}\t{all_avg_cov[2]:0.3f}\n')
+        f.write('chr\tstart\tend\tregion\tmean_cov\tmedian_cov\tstd\n')
+        f.write(f'-\t-\t-\twhole_genome\t{all_avg_cov[0]:0.3f}\t{all_avg_cov[1]:0.3f}\t{all_avg_cov[2]:0.3f}\n')
         for n in all_bed_result:
-            f.write(f'{n[0][2]}\t{n[1]:0.3f}\t{n[2]:0.3f}\t{n[3]:0.3f}\n')
+            f.write(f'{n[0]}\t{n[1]}\t{n[2]}\t{n[3]}\t{n[4]:0.3f}\t{n[5]:0.3f}\t{n[6]:0.3f}\n')
 
 
 if __name__ == '__main__':

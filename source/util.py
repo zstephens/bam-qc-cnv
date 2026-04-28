@@ -77,15 +77,11 @@ def reads_2_cov(my_chr, readpos_list_all, out_dir, CONTIG_SIZES, WINDOW_SIZE, be
 
 
 def compute_n50(readlens):
-    sorted_lengths = sorted(readlens, reverse=True)
-    total_length = sum(sorted_lengths)
-    threshold = total_length * 0.5
-    cumulative_sum = 0
-    for length in sorted_lengths:
-        cumulative_sum += length
-        if cumulative_sum >= threshold:
-            return length
-    return None
+    sorted_lengths = np.sort(readlens)[::-1]
+    cumulative_sum = np.cumsum(sorted_lengths)
+    threshold = cumulative_sum[-1] * 0.5
+    idx = np.searchsorted(cumulative_sum, threshold)
+    return int(sorted_lengths[idx]) if idx < len(sorted_lengths) else None
 
 
 def log_px(x, y, ux, uy, ox, oy):
@@ -139,7 +135,7 @@ def reads_2_cov_faster(my_chr, readpos_list_all, CONTIG_SIZES, WINDOW_SIZE, bed_
                 bed_out.append([br, 0.0, 0.0, 0.0])
             else:
                 region_cov = cov[b1:b2]
-                bed_out.append([br, np.mean(region_cov), np.median(region_cov), np.std(region_cov)])
+                bed_out.append([my_chr, b1, b2, br[2], np.mean(region_cov), np.median(region_cov), np.std(region_cov)])
 
     if WINDOW_SIZE > 1:
         n_windows = len(cov) // WINDOW_SIZE
@@ -151,24 +147,22 @@ def reads_2_cov_faster(my_chr, readpos_list_all, CONTIG_SIZES, WINDOW_SIZE, bed_
 
 
 def process_bam_coverage(IN_BAM, CONTIG_SIZES, WINDOW_SIZE, bed_regions, MIN_MAPQ, READ_MODE):
-    read_metrics = {}  # rnm -> {'q20_bases': int, 'length': int, 'counted': bool}
-    qc_metrics = {'bases_q20': 0}
+    read_lengths = []
+    total_q20_bases = 0
+    seen_reads = set()
     covdat_by_ref = {}
     all_bed_result = []
 
     samfile = pysam.AlignmentFile(IN_BAM, "rb")
-
     for ref_name in CONTIG_SIZES:
         if ref_name not in samfile.references:
             continue
-
         sys.stdout.write(f'Processing reads on {ref_name}...')
         sys.stdout.flush()
         tt = time.perf_counter()
 
         read_spans = defaultdict(list)
         for aln in samfile.fetch(contig=ref_name):
-            # Get read name efficiently
             if READ_MODE == 'clr':
                 rnm = strip_polymerase_coords(aln.query_name)
                 # extract template length from read name for CLR
@@ -181,15 +175,11 @@ def process_bam_coverage(IN_BAM, CONTIG_SIZES, WINDOW_SIZE, bed_regions, MIN_MAP
                 rnm = aln.query_name
                 template_len = len(aln.query_sequence) if aln.query_sequence else 0
 
-            # metrics for this specific read
-            if rnm not in read_metrics:
-                read_metrics[rnm] = {'q20_bases': 0, 'length': template_len, 'counted': False}
-            read_metrics[rnm]['length'] = max(read_metrics[rnm]['length'], template_len)
-
-            # count Q20 bases
-            if (not read_metrics[rnm]['counted'] and not aln.is_supplementary and not aln.is_secondary and aln.query_qualities is not None):
-                read_metrics[rnm]['q20_bases'] = sum(1 for q in aln.query_qualities if q >= 20)
-                read_metrics[rnm]['counted'] = True
+            # count Q20 bases in primary alignment only
+            if (rnm not in seen_reads and not(aln.is_supplementary) and not(aln.is_secondary) and aln.query_qualities is not None):
+                total_q20_bases += sum(1 for q in aln.query_qualities if q >= 20)
+                read_lengths.append(template_len)
+                seen_reads.add(rnm)
 
             if aln.mapping_quality < MIN_MAPQ:
                 continue
@@ -208,18 +198,18 @@ def process_bam_coverage(IN_BAM, CONTIG_SIZES, WINDOW_SIZE, bed_regions, MIN_MAP
             (covdat_by_ref[ref_name], bed_results) = reads_2_cov_faster(ref_name, alns_by_zmw, CONTIG_SIZES, WINDOW_SIZE, bed_regions)
             all_bed_result.extend(bed_results)
 
+        read_spans.clear()
         sys.stdout.write(f' ({int(time.perf_counter() - tt)} sec)\n')
         sys.stdout.flush()
-
     samfile.close()
 
-    # Compute final QC metrics from collected read data
-    rlen_by_zmw = [metrics['length'] for metrics in read_metrics.values()]
-    qc_metrics['bases_q20'] = sum(metrics['q20_bases'] for metrics in read_metrics.values())
-    qc_metrics['total_reads'] = len(rlen_by_zmw)
-    qc_metrics['total_yield'] = sum(rlen_by_zmw)
+    rlen_by_zmw = np.array(read_lengths, dtype=np.int64)
 
-    if rlen_by_zmw:
+    qc_metrics = {'bases_q20':   total_q20_bases,
+                  'total_reads': len(rlen_by_zmw),
+                  'total_yield': int(np.sum(rlen_by_zmw))}
+
+    if len(rlen_by_zmw) > 0:
         qc_metrics['readlength_mean'] = int(np.mean(rlen_by_zmw))
         qc_metrics['readlength_median'] = int(np.median(rlen_by_zmw))
         qc_metrics['readlength_n50'] = compute_n50(rlen_by_zmw)
