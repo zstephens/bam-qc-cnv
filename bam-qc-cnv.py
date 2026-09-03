@@ -26,7 +26,7 @@ def main(raw_args=None):
     parser.add_argument('-v',  type=str, required=False, help="input.vcf",                                      metavar='',          default='')
     parser.add_argument('-m',  type=str, required=False, help="5mc bedfile",                                    metavar='',          default='')
     parser.add_argument('-s',  type=str, required=False, help="sample name",                                    metavar='',          default='')
-    parser.add_argument('-vw', type=str, required=False, help="variant filters (whitelist)",                    metavar='',          default='PASS')
+    parser.add_argument('-vw', type=str, required=False, help="variant filters (whitelist)",                    metavar='',          default='PASS,.')
     parser.add_argument('-vb', type=str, required=False, help="variant filters (blacklist)",                    metavar='',          default='weak_evidence,LowQual')
     parser.add_argument('-w',  type=int, required=False, help="window size for coverage",                       metavar='10000',     default=10000)
     parser.add_argument('-wc', type=int, required=False, help="window size for cnv prediction",                 metavar='1000000',   default=1000000)
