@@ -47,6 +47,30 @@ TELOGATOR_SIZES = {'chr1_p':500000, 'chr1_q':500000, 'chr2_p':500000, 'chr2_q':5
 
 IND_2_LEXICO = {LEXICO_2_IND[k]:k for k in LEXICO_2_IND.keys()}
 
+# pseudoautosomal regions, 0-based half-open (bed-style) coordinates
+#  - hg38: GRC / Ensembl (PAR1 X/Y:10001-2781479, PAR2 X:155701383-156030895, Y:56887903-57217415)
+#  - hg19: GRC (note PAR1 differs between X and Y in GRCh37)
+#  - t2t:  chm13v2.0_PAR.bed from the T2T consortium (chrY from HG002)
+#  - mm10: GRCm38 assembly_regions.txt (mouse has a single PAR, distal Xq / Yq)
+# in many analysis sets the chrY copies are hard-masked to N, so reads from PARs align to chrX only
+HG38_PARS = {'chrX': [(10000, 2781479), (155701382, 156030895)],
+             'chrY': [(10000, 2781479), (56887902, 57217415)]}
+
+HG19_PARS = {'chrX': [(60000, 2699520), (154931043, 155260560)],
+             'chrY': [(10000, 2649520), (59034049, 59363566)]}
+
+T2T11_PARS = {'chrX': [(0, 2394410), (153925834, 154259566)],
+              'chrY': [(0, 2458320), (62122809, 62460029)]}
+
+MM10_PARS = {'chrX': [(169969758, 170931299)],
+             'chrY': [(90745844, 91644698)]}
+
+PAR_REGIONS = {'hg38':      HG38_PARS,
+               'hg19':      HG19_PARS,
+               't2t':       T2T11_PARS,
+               'mm10':      MM10_PARS,
+               'telogator': {}}
+
 REFFILE_NAMES = {'hg38':      HG38_SIZES,
                  'hg19':      HG19_SIZES,
                  't2t':       T2T11_SIZES,

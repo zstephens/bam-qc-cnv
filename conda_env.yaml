@@ -5,9 +5,8 @@ channels:
   - defaults
 dependencies:
   - python>=3.9
-  - scikit-learn=1.3.0
-  - joblib
   - pysam
   - matplotlib
   - numpy
   - scipy
+  - pyarrow   # export_dashboard.py only

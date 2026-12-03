@@ -27,11 +27,26 @@ CHROM_COLOR_CYCLE = [(32, 119, 184),
                      (27, 189, 210)]
 CHROM_COLOR_CYCLE = [(v[0]/255.,v[1]/255.,v[2]/255.) for v in CHROM_COLOR_CYCLE]
 
+# whole-genome cnv track: total (dark purple) and minor allele (medium blue) copy number lines. subclonal calls get
+# translucent boxes in the same hues, from the parent state's line to the cell-averaged copy number; uncertain calls
+# get a light gray background band
+CNV_TOTAL_COLOR     = (61/255., 31/255., 107/255.)
+CNV_MINOR_COLOR     = (58/255., 120/255., 201/255.)
+CNV_TOTAL_BOX       = ((154/255., 124/255., 196/255.), 0.5)   # (color, alpha)
+CNV_MINOR_BOX       = ((58/255., 120/255., 201/255.), 0.3)
+CNV_UNCERTAIN_COLOR = (243/255., 243/255., 243/255.)
+
 # mask these regions when computing average coverage
 #  - 'mappability' was manually added to the cytoband file for regions short reads were struggling with
 UNSTABLE_REGION = ['acen', 'gvar', 'stalk', 'mappability_gneg', 'mappability_gpos50']
-UNSTABLE_CHR = ['chrY', 'chrM']
-EXCLUDE_JUST_FROM_COV = ['chrX']
+# chromosomes skipped entirely (no plots, not in average coverage)
+UNSTABLE_CHR = ['chrM']
+# chromosomes that are plotted, but not used for determining average (diploid) coverage
+EXCLUDE_JUST_FROM_COV = ['chrX', 'chrY']
+# PARs (see ref_info.PAR_REGIONS) are masked from plots and coverage calculations.
+# unlike the cytoband-derived unstable regions, they are masked without a buffer so that
+# the X/Y-specific sequence right next to the boundary (e.g. SRY on chrY) remains visible.
+MASK_PAR_REGIONS = True
 
 COV_YT = range(-3,3+1)
 COV_YL = [str(n) for n in COV_YT]

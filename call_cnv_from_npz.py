@@ -6,7 +6,7 @@ import pathlib
 
 from source.bimodal_gaussian import fit_bimodal_gaussian
 from source.ref_info         import REFFILE_NAMES
-from source.util             import find_indices_in_range, makedir
+from source.util             import find_indices_in_range, makedir, n_windows, window_index
 
 
 def depth_to_copy_number(depth, max_cn=5, deletion_threshold=-1.5):
@@ -77,14 +77,15 @@ def main(raw_args=None):
     het_dens_by_chr = {}
     hom_dens_by_chr = {}
     for my_chr in sorted_chr:
-        my_dens = np.zeros((int(CONTIG_SIZES[my_chr]/VAR_WINDOW)+1), dtype='float')
+        n_var_win = n_windows(CONTIG_SIZES[my_chr], VAR_WINDOW)
+        my_dens = np.zeros(n_var_win, dtype='float')
         for my_vpos in var_het_by_chr[my_chr][0,:]:
-            my_dens[int(my_vpos)//VAR_WINDOW] += 1.0
+            my_dens[window_index(my_vpos, n_var_win, VAR_WINDOW)] += 1.0
         het_dens_by_chr[my_chr] = np.array(my_dens, copy=True)
         #
-        my_dens = np.zeros((int(CONTIG_SIZES[my_chr]/VAR_WINDOW)+1), dtype='float')
+        my_dens = np.zeros(n_var_win, dtype='float')
         for my_vpos in var_hom_by_chr[my_chr][0,:]:
-            my_dens[int(my_vpos)//VAR_WINDOW] += 1.0
+            my_dens[window_index(my_vpos, n_var_win, VAR_WINDOW)] += 1.0
         hom_dens_by_chr[my_chr] = np.array(my_dens, copy=True)
 
     #
